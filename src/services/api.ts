@@ -77,7 +77,7 @@ const normalizeScopePayload = <T extends Partial<ScopeFormData>>(data: T): T => 
 });
 
 const api: AxiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:4000/api",
+  baseURL: import.meta.env.VITE_API_URL || "http://localhost:4001/api",
   timeout: 15000,
   withCredentials: true,
 });
@@ -97,8 +97,12 @@ api.interceptors.response.use(
   (response: AxiosResponse) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
+      // Only clear storage if not on verify-otp or resend-otp endpoints
+      const path = error.config?.url || '';
+      if (!path.includes('verify-otp') && !path.includes('resend-otp')) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+      }
     }
     return Promise.reject(error);
   }
@@ -108,6 +112,18 @@ export const authApi = {
   login: async (data: LoginFormData): Promise<LoginResponse> => {
     const response = await api.post<ApiResponse<LoginResponse>>("/auth/login", data);
     return response.data.data;
+  },
+
+  verifyOtp: async (tempToken: string, otp: string): Promise<LoginResponse> => {
+    const response = await api.post<ApiResponse<LoginResponse>>("/auth/verify-otp", {
+      otp,
+      token: tempToken,
+    });
+    return response.data.data;
+  },
+
+  resendOtp: async (token: string): Promise<void> => {
+    await api.post("/auth/resend-otp", { token });
   },
 
   me: async (): Promise<User> => {

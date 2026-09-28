@@ -18,6 +18,7 @@ interface AuthState {
   loading: boolean;
   users: User[];
   login: (data: LoginFormData) => Promise<boolean>;
+  verifyLogin: (data: LoginFormData) => Promise<boolean>;
   logout: () => void;
   checkAuth: () => Promise<boolean>;
   setUser: (u: User | null) => void;
@@ -65,6 +66,25 @@ export const useAuthStore = create<AuthState>((set, get) => {
       set({ loading: true });
       try {
         const result = await authApi.login(data);
+        localStorage.setItem("token", result.token);
+        localStorage.setItem("user", JSON.stringify(result.user));
+        set({
+          token: result.token,
+          user: result.user,
+          isAuthenticated: true,
+          loading: false,
+        });
+        return true;
+      } catch {
+        set({ loading: false });
+        return false;
+      }
+    },
+
+    verifyLogin: async (data: LoginFormData) => {
+      set({ loading: true });
+      try {
+        const result = await authApi.verifyOtp(data.email, data.password);
         localStorage.setItem("token", result.token);
         localStorage.setItem("user", JSON.stringify(result.user));
         set({

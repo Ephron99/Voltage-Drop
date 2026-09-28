@@ -115,7 +115,6 @@ export interface ProgressEntry {
 export interface LoginFormData {
   email: string;
   password: string;
-  role: UserRole;
 }
 
 export interface ProgressFormData {
