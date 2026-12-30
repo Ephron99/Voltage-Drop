@@ -24,7 +24,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 
 const navItems = [
   { label: "Dashboard", path: "/hub-manager", icon: <LayoutDashboard className="w-4 h-4" /> },
-  // { label: "Projects", path: "/hub-manager/projects", icon: <ListChecks className="w-4 h-4" /> },
+  { label: "Projects", path: "/hub-manager/projects", icon: <ListChecks className="w-4 h-4" /> },
   { label: "Network Assets", path: "/hub-manager/assets", icon: <Network className="w-4 h-4" /> },
   { label: "Progress Monitor", path: "/hub-manager/monitor", icon: <TrendingUp className="w-4 h-4" /> },
 ];

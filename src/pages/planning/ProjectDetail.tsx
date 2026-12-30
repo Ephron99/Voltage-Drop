@@ -214,7 +214,7 @@ export default function ProjectDetail() {
           </div>
         </motion.div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
           <StatCard
             title="Total Budget"
             value={formatCurrency(project.totalBudget)}
@@ -224,7 +224,7 @@ export default function ProjectDetail() {
             iconColor="text-emerald-700"
             delay={0}
           />
-          {/* <StatCard
+          <StatCard
             title="Funds Available"
             value={formatCurrency(fundAvailable)}
             subtitle={`${formatCurrency(fundSummary.totalDisbursed)} disbursed`}
@@ -232,7 +232,7 @@ export default function ProjectDetail() {
             iconBg="bg-amber-50"
             iconColor="text-amber-700"
             delay={0.05}
-          /> */}
+          />
           <StatCard
             title="Scopes"
             value={scopes.length}
@@ -242,7 +242,7 @@ export default function ProjectDetail() {
             iconColor="text-violet-700"
             delay={0.1}
           />
-          {/* <StatCard
+          <StatCard
             title="Tasks"
             value={taskSummary.totalTasks}
             subtitle={`${taskSummary.completedTasks} completed · ${Math.round(taskSummary.avgProgress)}% avg`}
@@ -250,16 +250,16 @@ export default function ProjectDetail() {
             iconBg="bg-blue-50"
             iconColor="text-blue-700"
             delay={0.15}
-          /> */}
+          />
         </div>
 
         <div className="flex items-center gap-1 border-b border-slate-200 overflow-x-auto">
           {([
             { key: "scopes", label: "Scopes", icon: <Target className="w-3.5 h-3.5" /> },
-            // { key: "tasks", label: "Tasks", icon: <ListChecks className="w-3.5 h-3.5" /> },
-            // { key: "budget", label: "Budget", icon: <Wallet className="w-3.5 h-3.5" /> },
-            // { key: "funds", label: "Funds", icon: <DollarSign className="w-3.5 h-3.5" /> },
-            // { key: "monitor", label: "Monitor", icon: <TrendingUp className="w-3.5 h-3.5" /> },
+            { key: "tasks", label: "Tasks", icon: <ListChecks className="w-3.5 h-3.5" /> },
+            { key: "budget", label: "Budget", icon: <Wallet className="w-3.5 h-3.5" /> },
+            { key: "funds", label: "Funds", icon: <DollarSign className="w-3.5 h-3.5" /> },
+            { key: "monitor", label: "Monitor", icon: <TrendingUp className="w-3.5 h-3.5" /> },
           ] as { key: Tab; label: string; icon: React.ReactNode }[]).map((tab) => (
             <button
               key={tab.key}
