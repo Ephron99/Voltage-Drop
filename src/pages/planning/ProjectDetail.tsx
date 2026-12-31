@@ -70,6 +70,8 @@ export default function ProjectDetail() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuthStore();
   const isSeniorManager = user?.role === "senior_manager";
+  const isHubManager = user?.role === "hub_manager";
+  const userHubId = user?.hubId ?? null;
   const navItems = isSeniorManager ? seniorNavItems : hubNavItems;
   const portalRole = isSeniorManager ? "senior_manager" : "hub_manager";
   const projectListRoute = isSeniorManager ? "/senior-manager/projects" : "/hub-manager/projects";
@@ -292,6 +294,8 @@ export default function ProjectDetail() {
                 lines={lines}
                 transformers={transformers}
                 projectId={project.id}
+                userHubId={userHubId}
+                isHubManager={isHubManager}
                 showForm={showScopeForm}
                 setShowForm={setShowScopeForm}
                 editingId={editingScope}
@@ -373,6 +377,8 @@ function ScopesTab({
   lines,
   transformers,
   projectId,
+  userHubId,
+  isHubManager,
   showForm,
   setShowForm,
   editingId,
@@ -388,6 +394,8 @@ function ScopesTab({
   lines: { id: string; name: string; branchId: string }[];
   transformers: { id: string; name: string; lineId: string }[];
   projectId: string;
+  userHubId: string | null;
+  isHubManager: boolean;
   showForm: boolean;
   setShowForm: (v: boolean) => void;
   editingId: string | null;
@@ -397,9 +405,13 @@ function ScopesTab({
   approveScope: (id: string) => Promise<boolean>;
   deleteScope: (id: string) => Promise<boolean>;
 }) {
+  // For hub_manager: lock the hub to their own hub; for others: free selection
+  const lockedHubId = isHubManager && userHubId ? userHubId : null;
+  const defaultHubId = lockedHubId ?? "";
+
   const [form, setForm] = useState<ScopeFormData>({
     projectId,
-    hubId: "",
+    hubId: defaultHubId,
     branchId: "",
     lineId: "",
     transformerId: "",
@@ -411,15 +423,24 @@ function ScopesTab({
     budgetAllocated: 0,
   });
 
-  const visibleBranches = form.hubId ? branches.filter((branch) => branch.hubId === form.hubId) : branches;
-  const visibleLines = form.branchId ? lines.filter((line) => line.branchId === form.branchId) : lines;
-  const visibleTransformers = form.lineId ? transformers.filter((transformer) => transformer.lineId === form.lineId) : [];
+  // Branches filtered to the selected (or locked) hub
+  const visibleBranches = form.hubId
+    ? branches.filter((b) => b.hubId === form.hubId)
+    : branches;
+  // Lines filtered to the selected branch
+  const visibleLines = form.branchId
+    ? lines.filter((l) => l.branchId === form.branchId)
+    : [];
+  // Transformers filtered to the selected line
+  const visibleTransformers = form.lineId
+    ? transformers.filter((t) => t.lineId === form.lineId)
+    : [];
 
   const handleOpen = (scope?: Scope) => {
     if (scope) {
       setForm({
         projectId,
-        hubId: scope.hubId || "",
+        hubId: scope.hubId || defaultHubId,
         branchId: scope.branchId || "",
         lineId: scope.lineId || "",
         transformerId: scope.transformerId || "",
@@ -434,7 +455,7 @@ function ScopesTab({
     } else {
       setForm({
         projectId,
-        hubId: "",
+        hubId: defaultHubId,
         branchId: "",
         lineId: "",
         transformerId: "",
@@ -451,15 +472,9 @@ function ScopesTab({
   };
 
   const handleHubChange = (hubId: string) => {
-    setForm((prev) => ({
-      ...prev,
-      hubId,
-      branchId: prev.branchId && branches.some((branch) => branch.id === prev.branchId && branch.hubId === hubId)
-        ? prev.branchId
-        : "",
-      lineId: "",
-      transformerId: "",
-    }));
+    // hub_manager cannot change hub
+    if (lockedHubId) return;
+    setForm((prev) => ({ ...prev, hubId, branchId: "", lineId: "", transformerId: "" }));
   };
 
   const handleBranchChange = (branchId: string) => {
@@ -602,16 +617,22 @@ function ScopesTab({
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="input-label">Hub</label>
-                  <select
-                    value={form.hubId}
-                    onChange={(e) => handleHubChange(e.target.value)}
-                    className="input-field"
-                  >
-                    <option value="">Select hub...</option>
-                    {hubs.map((hub) => (
-                      <option key={hub.id} value={hub.id}>{hub.name}</option>
-                    ))}
-                  </select>
+                  {lockedHubId ? (
+                    <div className="input-field bg-slate-50 text-slate-600 cursor-not-allowed">
+                      {hubs.find((h) => h.id === lockedHubId)?.name ?? "Your Hub"}
+                    </div>
+                  ) : (
+                    <select
+                      value={form.hubId}
+                      onChange={(e) => handleHubChange(e.target.value)}
+                      className="input-field"
+                    >
+                      <option value="">Select hub...</option>
+                      {hubs.map((hub) => (
+                        <option key={hub.id} value={hub.id}>{hub.name}</option>
+                      ))}
+                    </select>
+                  )}
                 </div>
                 <div>
                   <label className="input-label">Branch</label>
@@ -637,7 +658,7 @@ function ScopesTab({
                     className="input-field"
                     disabled={!form.branchId}
                   >
-                    <option value="">{form.branchId ? "Select MV line..." : "Select a branch first"}</option>
+                    <option value="">{form.branchId ? (visibleLines.length ? "Select MV line..." : "No lines for this branch") : "Select a branch first"}</option>
                     {visibleLines.map((line) => (
                       <option key={line.id} value={line.id}>{line.name}</option>
                     ))}
@@ -651,7 +672,7 @@ function ScopesTab({
                     className="input-field"
                     disabled={!form.lineId}
                   >
-                    <option value="">{form.lineId ? "Select transformer..." : "Select an MV line first"}</option>
+                    <option value="">{form.lineId ? (visibleTransformers.length ? "Select transformer..." : "No transformers for this line") : "Select an MV line first"}</option>
                     {visibleTransformers.map((transformer) => (
                       <option key={transformer.id} value={transformer.id}>{transformer.name}</option>
                     ))}
